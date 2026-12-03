@@ -111,6 +111,44 @@ input:focus,select:focus,textarea:focus{border-color:#34D399;}
 /* Bell badge pulse */
 @keyframes badgePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
 .badge-pulse{animation:badgePulse .6s ease 3;}
+
+/* Dashboard personalizável — drag-and-drop de widgets */
+.dash-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;min-height:30px;}
+.dash-hint{display:flex;align-items:center;gap:8px;font-size:12px;color:#94a3b8;}
+.dash-hint[hidden]{display:none;}
+.dash-hint b{color:#00C896;}
+.dash-hint kbd{font-family:inherit;font-size:10px;padding:1px 5px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;}
+.dash-hint-dot{width:8px;height:8px;border-radius:50%;background:#00C896;box-shadow:0 0 0 0 rgba(0,200,150,.6);animation:dashDot 1.6s ease-out infinite;}
+@keyframes dashDot{0%{box-shadow:0 0 0 0 rgba(0,200,150,.6)}100%{box-shadow:0 0 0 8px rgba(0,200,150,0)}}
+#dashEditBtn[aria-pressed="true"]{background:#00C896;border-color:#00C896;color:#04130d;}
+.dash-panels{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;}
+@media(min-width:1024px){
+  .dash-panels{grid-template-columns:repeat(12,minmax(0,1fr));}
+  .dash-panel{grid-column:span var(--span,6)/span var(--span,6);}
+}
+.dash-chart-box{position:relative;height:200px;}
+.dash-w{position:relative;}
+.dash-chip{display:none;position:absolute;top:-11px;right:12px;z-index:2;align-items:center;gap:2px;padding:2px;border-radius:8px;background:#0f172a;border:1px solid #00C896;box-shadow:0 2px 8px rgba(0,0,0,.4);}
+.dash-grip{display:flex;align-items:center;justify-content:center;width:24px;height:20px;color:#00C896;cursor:grab;touch-action:none;border-radius:6px;}
+.dash-size{height:20px;min-width:34px;padding:0 6px;border:none;border-radius:6px;background:#00C89622;color:#A7F3D0;font-size:11px;font-weight:700;cursor:pointer;}
+.dash-size:hover,.dash-size:focus-visible{background:#00C896;color:#04130d;outline:none;}
+.dash-editing .dash-w{cursor:grab;user-select:none;-webkit-user-select:none;border-style:dashed;border-color:#00C89688;transition:border-color .15s,box-shadow .15s;}
+.dash-editing .dash-w:hover{border-color:#00C896;box-shadow:0 0 0 1px #00C89633;}
+.dash-editing .dash-w:focus-visible{outline:2px solid #00C896;outline-offset:3px;}
+.dash-editing .dash-w > :not(.dash-chip){pointer-events:none;}
+.dash-editing .dash-chip{display:flex;}
+.dash-w.dash-placeholder{border:2px dashed #00C896 !important;background:repeating-linear-gradient(135deg,#00C8960d 0 10px,transparent 10px 20px);box-shadow:none !important;}
+.dash-w.dash-placeholder > *{visibility:hidden;}
+.dash-ghost{position:fixed;z-index:1000;pointer-events:none;margin:0;opacity:.94;will-change:transform;box-shadow:0 18px 48px rgba(0,0,0,.6),0 0 0 1px #00C896;border-color:#00C896 !important;border-style:solid !important;}
+.dash-ghost .dash-chip{display:flex;}
+body.dash-dragging,body.dash-dragging *{cursor:grabbing !important;user-select:none;-webkit-user-select:none;}
+.dash-hint-sm{display:none;}
+@media(max-width:1023px){
+  .dash-size{display:none;} /* abaixo de lg os painéis ocupam sempre a largura toda */
+  .dash-hint-lg{display:none;}
+  .dash-hint-sm{display:inline;}
+}
+@media (prefers-reduced-motion:reduce){.dash-hint-dot{animation:none;}}
 </style>
 </head>
 <body>
@@ -237,25 +275,40 @@ input:focus,select:focus,textarea:focus{border-color:#34D399;}
 
       <!-- ==================== DASHBOARD ==================== -->
       <div id="page-dashboard" class="page active animate-in">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div class="card"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">DISPOSITIVOS ONLINE</div><div class="text-3xl font-bold text-white">27<span class="text-slate-500 text-lg">/30</span></div></div><div class="p-2 rounded-lg" style="background:#052e16"><span style="color:#4ade80">✓</span></div></div><div class="mt-2 text-xs" style="color:#4ade80">↑ Todos operacionais</div></div>
-          <div class="card"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">ALERTAS ATIVOS</div><div class="text-3xl font-bold text-white">3</div></div><div class="p-2 rounded-lg" style="background:#450a0a"><span style="color:#f87171">⚠</span></div></div><div class="mt-2 text-xs" style="color:#f87171">1 crítico · 2 aviso</div></div>
-          <div class="card"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">ENERGIA HOJE</div><div class="text-3xl font-bold text-white">284<span class="text-slate-500 text-lg"> kWh</span></div></div><div class="p-2 rounded-lg" style="background:#1c1917"><span style="color:#fbbf24">⚡</span></div></div><div class="mt-2 text-xs" style="color:#fbbf24">☀️ 68 kWh solar</div></div>
-          <div class="card"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">CENÁRIOS ATIVOS</div><div class="text-3xl font-bold text-white">2</div></div><div class="p-2 rounded-lg" style="background:#1e1b4b"><span style="color:#818cf8">⚡</span></div></div><div class="mt-2 text-xs" style="color:#818cf8">Escritório · Eco</div></div>
+        <!-- Barra de personalização do layout -->
+        <div class="dash-toolbar">
+          <div id="dashHint" class="dash-hint" hidden>
+            <span class="dash-hint-dot"></span>
+            <span class="dash-hint-lg">Arraste os widgets para reordenar · <b>↔</b> altera a largura · teclado: <kbd>Tab</kbd> + setas</span>
+            <span class="dash-hint-sm">Arraste pela pega <b>⠿</b> para reordenar</span>
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="dashResetBtn" type="button" class="btn btn-ghost btn-sm" onclick="dashReset()" hidden>↺ Repor predefinição</button>
+            <button id="dashEditBtn" type="button" class="btn btn-ghost btn-sm" onclick="dashToggleEdit()" aria-pressed="false">✎ Personalizar</button>
+          </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-          <div class="lg:col-span-2 card">
+        <div id="dashLive" class="sr-only" aria-live="polite"></div>
+
+        <!-- KPIs (zona reordenável) -->
+        <div id="dashKpis" class="dash-zone grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6" data-zone="kpi" aria-label="Indicadores">
+          <div class="card dash-w" data-widget="devices" data-label="Dispositivos online"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">DISPOSITIVOS ONLINE</div><div class="text-3xl font-bold text-white">27<span class="text-slate-500 text-lg">/30</span></div></div><div class="p-2 rounded-lg" style="background:#052e16"><span style="color:#4ade80">✓</span></div></div><div class="mt-2 text-xs" style="color:#4ade80">↑ Todos operacionais</div></div>
+          <div class="card dash-w" data-widget="alerts" data-label="Alertas ativos"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">ALERTAS ATIVOS</div><div class="text-3xl font-bold text-white">3</div></div><div class="p-2 rounded-lg" style="background:#450a0a"><span style="color:#f87171">⚠</span></div></div><div class="mt-2 text-xs" style="color:#f87171">1 crítico · 2 aviso</div></div>
+          <div class="card dash-w" data-widget="energy" data-label="Energia hoje"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">ENERGIA HOJE</div><div class="text-3xl font-bold text-white">284<span class="text-slate-500 text-lg"> kWh</span></div></div><div class="p-2 rounded-lg" style="background:#1c1917"><span style="color:#fbbf24">⚡</span></div></div><div class="mt-2 text-xs" style="color:#fbbf24">☀️ 68 kWh solar</div></div>
+          <div class="card dash-w" data-widget="scenarios" data-label="Cenários ativos"><div class="flex items-start justify-between"><div><div class="text-xs text-slate-400 mb-1">CENÁRIOS ATIVOS</div><div class="text-3xl font-bold text-white">2</div></div><div class="p-2 rounded-lg" style="background:#1e1b4b"><span style="color:#818cf8">⚡</span></div></div><div class="mt-2 text-xs" style="color:#818cf8">Escritório · Eco</div></div>
+        </div>
+
+        <!-- Painéis (zona reordenável, grelha de 12 colunas) -->
+        <div id="dashPanels" class="dash-zone dash-panels" data-zone="panels" aria-label="Painéis">
+          <div class="card dash-w dash-panel" data-widget="systems" data-label="Estado dos Sistemas">
             <div class="text-sm font-semibold text-white mb-4">Estado dos Sistemas</div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="systemsGrid"></div>
           </div>
-          <div class="card"><div class="text-sm font-semibold text-white mb-4">Energia — últimas 24h</div><canvas id="energyChart" height="180"></canvas></div>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="card">
+          <div class="card dash-w dash-panel" data-widget="energy-chart" data-label="Energia — últimas 24h"><div class="text-sm font-semibold text-white mb-4">Energia — últimas 24h</div><div class="dash-chart-box"><canvas id="energyChart"></canvas></div></div>
+          <div class="card dash-w dash-panel" data-widget="recent-alerts" data-label="Alertas Recentes">
             <div class="flex items-center justify-between mb-4"><div class="text-sm font-semibold text-white">Alertas Recentes</div><button onclick="showPage('alerts',null)" class="text-xs text-emerald-400">Ver todos →</button></div>
             <div id="alertsList" class="space-y-2"></div>
           </div>
-          <div class="card"><div class="text-sm font-semibold text-white mb-4">Mapa do Edifício</div><div id="floorMap" class="space-y-2"></div></div>
+          <div class="card dash-w dash-panel" data-widget="building-map" data-label="Mapa do Edifício"><div class="text-sm font-semibold text-white mb-4">Mapa do Edifício</div><div id="floorMap" class="space-y-2"></div></div>
         </div>
       </div>
 
@@ -795,6 +848,355 @@ function statusDot(s){const c={ok:'#4ade80',warn:'#fbbf24',error:'#f87171',maint
 function initials(n){return n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();}
 
 // ============================================================
+// DASHBOARD PERSONALIZÁVEL — drag-and-drop de widgets
+// Duas zonas reordenáveis: KPIs (grelha de 4) e painéis (grelha de 12 colunas).
+// Rato: arrastar o cartão · Toque: arrastar a pega ⋮⋮ · Teclado: Tab + setas / Home / End · Esc cancela.
+// Layout guardado em S.dashLayout → localStorage (chave salazar_bms_v1, campo "dash").
+// ============================================================
+const DASH_SPANS = [4,6,8,12];
+const DASH_SPAN_LABEL = {4:'⅓',6:'½',8:'⅔',12:'1/1'};
+const DASH_SPAN_NAME = {4:'um terço',6:'metade',8:'dois terços',12:'largura inteira'};
+const DASH_DEFAULT = {
+  kpi: ['devices','alerts','energy','scenarios'],
+  panels: [{id:'systems',span:8},{id:'energy-chart',span:4},{id:'recent-alerts',span:6},{id:'building-map',span:6}]
+};
+const _dashReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+let dashEditing = false;
+let _dashDrag = null;
+
+function dashDefault(){ return JSON.parse(JSON.stringify(DASH_DEFAULT)); }
+
+// Normaliza um layout vindo do localStorage: ignora ids desconhecidos ou repetidos,
+// acrescenta widgets novos no fim e repõe larguras inválidas.
+function dashSanitize(saved){
+  const def = dashDefault();
+  if(!saved || typeof saved!=='object') return def;
+  const kpi = [];
+  (Array.isArray(saved.kpi)?saved.kpi:[]).forEach(id=>{ if(def.kpi.includes(id) && !kpi.includes(id)) kpi.push(id); });
+  def.kpi.forEach(id=>{ if(!kpi.includes(id)) kpi.push(id); });
+  const defSpan = Object.fromEntries(def.panels.map(p=>[p.id,p.span]));
+  const panels = [];
+  (Array.isArray(saved.panels)?saved.panels:[]).forEach(p=>{
+    if(!p || !(p.id in defSpan) || panels.some(x=>x.id===p.id)) return;
+    panels.push({id:p.id, span: DASH_SPANS.includes(p.span) ? p.span : defSpan[p.id]});
+  });
+  def.panels.forEach(p=>{ if(!panels.some(x=>x.id===p.id)) panels.push({...p}); });
+  return {kpi, panels};
+}
+
+function dashZone(name){ return document.querySelector(`.dash-zone[data-zone="${name}"]`); }
+function dashItems(zone){ return zone ? [...zone.children].filter(el=>el.classList.contains('dash-w')) : []; }
+
+// Larguras efectivas: o último painel de cada linha estica até às 12 colunas → a grelha nunca fica com buracos.
+function dashFitSpans(spans){
+  const eff = spans.slice();
+  let used = 0;
+  spans.forEach((s,i)=>{
+    if(used+s>12){ eff[i-1] += 12-used; used = 0; }
+    used += s;
+  });
+  if(spans.length) eff[spans.length-1] += 12-used;
+  return eff;
+}
+function dashFitRows(){
+  const items = dashItems(dashZone('panels'));
+  const eff = dashFitSpans(items.map(el=>+el.dataset.span||6));
+  items.forEach((el,i)=>{ el.dataset.eff = eff[i]; el.style.setProperty('--span', eff[i]); });
+}
+
+// Animação FLIP: mede as posições, aplica a alteração ao DOM e anima cada widget da posição antiga para a nova.
+function dashFlip(zone, mutate){
+  const before = new Map(dashItems(zone).map(el=>[el, el.getBoundingClientRect()]));
+  mutate();
+  if(_dashReduceMotion) return;
+  const items = dashItems(zone);
+  items.forEach(el=>{ el.style.transition='none'; el.style.transform=''; });
+  const moves = items.map(el=>{
+    const a = before.get(el), b = el.getBoundingClientRect();
+    return a ? {el, dx:a.left-b.left, dy:a.top-b.top} : null;
+  }).filter(m=>m && (Math.abs(m.dx)>.5 || Math.abs(m.dy)>.5));
+  moves.forEach(m=>{ m.el.style.transform = `translate(${m.dx}px,${m.dy}px)`; });
+  if(!moves.length) return;
+  void zone.offsetWidth; // reflow antes de animar
+  moves.forEach(m=>{
+    m.el.style.transition = 'transform .2s cubic-bezier(.2,.8,.2,1)';
+    m.el.style.transform = '';
+    clearTimeout(m.el._flipT);
+    m.el._flipT = setTimeout(()=>{ m.el.style.transition=''; }, 230);
+  });
+}
+
+function dashAnnounce(msg){
+  const live = document.getElementById('dashLive');
+  if(!live) return;
+  live.textContent = '';
+  setTimeout(()=>{ live.textContent = msg; }, 30);
+}
+
+// Acrescenta a cada widget a pega ⋮⋮ (e o botão de largura nos painéis). Idempotente: o initApp corre a cada login.
+function dashDecorate(){
+  document.querySelectorAll('#page-dashboard .dash-w').forEach(el=>{
+    if(el.querySelector(':scope > .dash-chip')) return;
+    const chip = document.createElement('div');
+    chip.className = 'dash-chip';
+    chip.innerHTML = '<span class="dash-grip" aria-hidden="true" title="Arrastar"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="7" r="1.4"/><circle cx="7.5" cy="7" r="1.4"/><circle cx="2.5" cy="11.5" r="1.4"/><circle cx="7.5" cy="11.5" r="1.4"/></svg></span>'
+      + (el.classList.contains('dash-panel') ? '<button type="button" class="dash-size"></button>' : '');
+    el.appendChild(chip);
+    const sizeBtn = chip.querySelector('.dash-size');
+    if(sizeBtn) sizeBtn.addEventListener('click', e=>{ e.stopPropagation(); dashCycleSize(el); });
+    el.addEventListener('pointerdown', dashPointerDown);
+    el.addEventListener('keydown', dashKeyDown);
+  });
+}
+
+// Actualiza rótulos do botão de largura e atributos de acessibilidade (só focáveis em modo de edição).
+function dashRefreshChips(){
+  ['kpi','panels'].forEach(z=>{
+    const items = dashItems(dashZone(z));
+    items.forEach((el,i)=>{
+      const btn = el.querySelector('.dash-size');
+      if(btn){
+        const eff = +el.dataset.eff || +el.dataset.span || 6;
+        const name = DASH_SPAN_NAME[eff] || eff+'/12';
+        btn.textContent = '↔ ' + (DASH_SPAN_LABEL[eff] || eff+'/12');
+        btn.title = 'Largura: ' + name + ' — clique para alterar';
+        btn.setAttribute('aria-label', `Alterar largura de ${el.dataset.label} (atual: ${name})`);
+      }
+      if(dashEditing){
+        el.tabIndex = 0;
+        el.setAttribute('aria-roledescription','widget reordenável');
+        el.setAttribute('aria-label', `${el.dataset.label}, posição ${i+1} de ${items.length}. Use as setas para mover.`);
+      } else {
+        el.removeAttribute('tabindex');
+        el.removeAttribute('aria-roledescription');
+        el.removeAttribute('aria-label');
+      }
+    });
+  });
+}
+
+function dashApplyLayout(){
+  const L = S.dashLayout = dashSanitize(S.dashLayout);
+  const kz = dashZone('kpi'), pz = dashZone('panels');
+  if(!kz || !pz) return;
+  L.kpi.forEach(id=>{ const el = kz.querySelector(`:scope > [data-widget="${id}"]`); if(el) kz.appendChild(el); });
+  L.panels.forEach(p=>{ const el = pz.querySelector(`:scope > [data-widget="${p.id}"]`); if(el){ el.dataset.span = p.span; pz.appendChild(el); } });
+  dashFitRows();
+  dashRefreshChips();
+}
+
+// Lê o layout actual do DOM, guarda e actualiza a UI.
+function dashCommit(){
+  S.dashLayout = {
+    kpi: dashItems(dashZone('kpi')).map(el=>el.dataset.widget),
+    panels: dashItems(dashZone('panels')).map(el=>({id:el.dataset.widget, span:+el.dataset.span||6}))
+  };
+  dashFitRows();
+  dashRefreshChips();
+  lsSave();
+}
+
+function dashToggleEdit(force){
+  const next = typeof force==='boolean' ? force : !dashEditing;
+  if(next===dashEditing) return;
+  dashEditing = next;
+  if(!dashEditing && _dashDrag) dashEndDrag(false);
+  document.getElementById('page-dashboard').classList.toggle('dash-editing', dashEditing);
+  const btn = document.getElementById('dashEditBtn');
+  btn.setAttribute('aria-pressed', String(dashEditing));
+  btn.textContent = dashEditing ? '✓ Concluir' : '✎ Personalizar';
+  document.getElementById('dashHint').hidden = !dashEditing;
+  document.getElementById('dashResetBtn').hidden = !dashEditing;
+  dashRefreshChips();
+  dashAnnounce(dashEditing
+    ? 'Modo de personalização ativo. Arraste os widgets, ou use Tab e as setas, para os reordenar.'
+    : 'Layout do dashboard guardado.');
+}
+
+function dashReset(){
+  if(_dashDrag) dashEndDrag(false);
+  S.dashLayout = dashDefault();
+  const kz = dashZone('kpi'), pz = dashZone('panels');
+  dashFlip(kz, ()=>dashFlip(pz, dashApplyLayout));
+  lsSave();
+  showToast('Layout do dashboard reposto');
+  dashAnnounce('Layout predefinido reposto.');
+}
+
+// Percorre as larguras ⅓ → ½ → ⅔ → 1/1 e salta as que não mudariam nada no ecrã
+// (ex.: um painel sozinho na última linha ocupa sempre a linha inteira).
+function dashCycleSize(el){
+  const zone = dashZone('panels'), items = dashItems(zone), idx = items.indexOf(el);
+  if(idx<0) return;
+  const spans = items.map(x=>+x.dataset.span||6);
+  const cur = dashFitSpans(spans)[idx];
+  const start = Math.max(0, DASH_SPANS.indexOf(spans[idx]));
+  let next = null;
+  for(let k=1; k<=DASH_SPANS.length; k++){
+    const cand = DASH_SPANS[(start+k)%DASH_SPANS.length];
+    const trial = spans.slice(); trial[idx] = cand;
+    const eff = dashFitSpans(trial)[idx];
+    // guarda a largura que fica realmente visível, para uma reordenação futura não a encolher de surpresa
+    if(eff!==cur){ next = DASH_SPANS.includes(eff) ? eff : cand; break; }
+  }
+  if(next===null){ showToast('Este painel ocupa a linha sozinho — junte-o a outro painel para o estreitar'); return; }
+  el.dataset.span = next;
+  dashFlip(zone, dashFitRows);
+  dashCommit();
+  dashAnnounce(`${el.dataset.label}: ${DASH_SPAN_NAME[+el.dataset.eff] || 'largura alterada'}.`);
+}
+
+// ---------- Arrastar com o rato / toque (Pointer Events) ----------
+function dashPointerDown(e){
+  if(!dashEditing || _dashDrag || e.button>0) return;
+  if(e.target.closest('.dash-size')) return;
+  // No toque só a pega inicia o arrasto, para o resto do cartão continuar a fazer scroll.
+  if(e.pointerType==='touch' && !e.target.closest('.dash-grip')) return;
+  const el = e.currentTarget;
+  _dashDrag = {el, zone:el.parentElement, id:e.pointerId, sx:e.clientX, sy:e.clientY, x:e.clientX, y:e.clientY,
+               started:false, order:dashItems(el.parentElement), lastTarget:null};
+  document.addEventListener('pointermove', dashPointerMove, {passive:false});
+  document.addEventListener('pointerup', dashPointerUp);
+  document.addEventListener('pointercancel', dashPointerCancel);
+  document.addEventListener('keydown', dashDragKey, true);
+}
+
+function dashPointerMove(e){
+  const d = _dashDrag;
+  if(!d || e.pointerId!==d.id) return;
+  d.x = e.clientX; d.y = e.clientY;
+  if(!d.started){
+    if(Math.hypot(d.x-d.sx, d.y-d.sy) < 6) return; // limiar: um clique não inicia o arrasto
+    dashStartDrag(d);
+  }
+  e.preventDefault();
+  dashMoveGhost(d);
+  dashHitTest(d);
+}
+
+function dashStartDrag(d){
+  d.started = true;
+  const r = d.el.getBoundingClientRect();
+  d.ox = d.sx - r.left; d.oy = d.sy - r.top;
+  const g = d.el.cloneNode(true);
+  g.removeAttribute('tabindex');
+  g.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+  // O Chart.js não é clonado: copia o desenho actual de cada canvas para o fantasma.
+  const src = d.el.querySelectorAll('canvas'), dst = g.querySelectorAll('canvas');
+  src.forEach((c,i)=>{ const t = dst[i]; if(!t) return; t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(c,0,0); });
+  g.classList.remove('dash-placeholder');
+  g.classList.add('dash-ghost');
+  g.setAttribute('aria-hidden','true');
+  g.style.cssText = `left:0;top:0;width:${r.width}px;height:${r.height}px;transition:none;`;
+  document.body.appendChild(g);
+  d.ghost = g;
+  d.el.classList.add('dash-placeholder');
+  document.body.classList.add('dash-dragging');
+  d.scroller = d.el.closest('.overflow-y-auto');
+  dashMoveGhost(d);
+  d.raf = requestAnimationFrame(()=>dashAutoScroll(d));
+}
+
+function dashMoveGhost(d){
+  d.ghost.style.transform = `translate3d(${d.x-d.ox}px,${d.y-d.oy}px,0)` + (_dashReduceMotion ? '' : ' rotate(1.2deg) scale(1.02)');
+}
+
+function dashHitTest(d){
+  const under = document.elementFromPoint(d.x, d.y);
+  const target = under && under.closest('.dash-w');
+  if(!target || target.parentElement!==d.zone || target===d.el){ d.lastTarget = null; return; }
+  // Depois de uma troca o cursor pode ficar sobre o mesmo alvo (widgets de tamanhos diferentes):
+  // ignora-o até o cursor sair, senão os dois widgets oscilavam.
+  if(target===d.lastTarget) return;
+  const items = dashItems(d.zone);
+  const from = items.indexOf(d.el), to = items.indexOf(target);
+  dashFlip(d.zone, ()=>{
+    d.zone.insertBefore(d.el, from<to ? target.nextSibling : target);
+    dashFitRows();
+  });
+  d.lastTarget = target;
+}
+
+// Scroll automático quando o widget é arrastado junto ao topo ou ao fundo da área de conteúdo.
+function dashAutoScroll(d){
+  if(_dashDrag!==d || !d.started) return;
+  const s = d.scroller;
+  if(s){
+    const r = s.getBoundingClientRect(), edge = 70;
+    let v = 0;
+    if(d.y < r.top+edge) v = -Math.min(24, Math.ceil((r.top+edge-d.y)/4));
+    else if(d.y > r.bottom-edge) v = Math.min(24, Math.ceil((d.y-(r.bottom-edge))/4));
+    if(v){
+      const before = s.scrollTop;
+      s.scrollTop += v;
+      if(s.scrollTop!==before) dashHitTest(d);
+    }
+  }
+  d.raf = requestAnimationFrame(()=>dashAutoScroll(d));
+}
+
+function dashPointerUp(e){ if(_dashDrag && e.pointerId===_dashDrag.id) dashEndDrag(true); }
+function dashPointerCancel(e){ if(_dashDrag && e.pointerId===_dashDrag.id) dashEndDrag(false); }
+function dashDragKey(e){
+  if(e.key==='Escape' && _dashDrag){ e.preventDefault(); e.stopPropagation(); dashEndDrag(false); }
+}
+
+function dashEndDrag(commit){
+  const d = _dashDrag;
+  _dashDrag = null;
+  document.removeEventListener('pointermove', dashPointerMove, {passive:false});
+  document.removeEventListener('pointerup', dashPointerUp);
+  document.removeEventListener('pointercancel', dashPointerCancel);
+  document.removeEventListener('keydown', dashDragKey, true);
+  if(!d || !d.started) return;
+  cancelAnimationFrame(d.raf);
+  document.body.classList.remove('dash-dragging');
+  if(!commit){
+    // Esc / cancelamento: repõe a ordem que existia antes do arrasto
+    dashFlip(d.zone, ()=>{ d.order.forEach(el=>d.zone.appendChild(el)); dashFitRows(); });
+  }
+  // O fantasma "aterra" no lugar final e só então o widget real reaparece.
+  const g = d.ghost, r = d.el.getBoundingClientRect();
+  const land = ()=>{ g.remove(); d.el.classList.remove('dash-placeholder'); };
+  if(_dashReduceMotion){ land(); }
+  else {
+    g.style.transition = 'transform .18s ease, width .18s ease, height .18s ease';
+    g.style.transform = `translate3d(${r.left}px,${r.top}px,0)`;
+    g.style.width = r.width+'px'; g.style.height = r.height+'px';
+    setTimeout(land, 190);
+  }
+  const items = dashItems(d.zone);
+  const changed = d.order.length!==items.length || d.order.some((el,i)=>el!==items[i]);
+  if(commit && changed){
+    dashCommit();
+    dashAnnounce(`${d.el.dataset.label} movido para a posição ${items.indexOf(d.el)+1} de ${items.length}.`);
+  } else if(!commit){
+    dashAnnounce('Arrasto cancelado.');
+  }
+}
+
+// ---------- Teclado: Tab até ao widget, setas / Home / End para mover ----------
+function dashKeyDown(e){
+  if(!dashEditing || e.target!==e.currentTarget || _dashDrag) return;
+  const el = e.currentTarget, zone = el.parentElement, items = dashItems(zone), i = items.indexOf(el);
+  let to = null;
+  if(e.key==='ArrowLeft' || e.key==='ArrowUp') to = i-1;
+  else if(e.key==='ArrowRight' || e.key==='ArrowDown') to = i+1;
+  else if(e.key==='Home') to = 0;
+  else if(e.key==='End') to = items.length-1;
+  if(to===null) return;
+  e.preventDefault();
+  if(to<0 || to>=items.length || to===i) return;
+  dashFlip(zone, ()=>{
+    zone.insertBefore(el, to>i ? items[to].nextSibling : items[to]);
+    dashFitRows();
+  });
+  dashCommit();
+  el.focus({preventScroll:true});
+  dashAnnounce(`${el.dataset.label} movido para a posição ${to+1} de ${items.length}.`);
+}
+
+// ============================================================
 // AUTH
 // ============================================================
 function doLogin(){
@@ -812,6 +1214,7 @@ document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='
 // NAVIGATION
 // ============================================================
 function showPage(id,el){
+  if(id!=='dashboard' && dashEditing) dashToggleEdit(false);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
@@ -1939,7 +2342,7 @@ function initEnergyChart(){
   const hrs=Array.from({length:24},(_,i)=>i+'h');
   const c=[12,10,9,9,10,14,32,58,72,78,82,85,80,76,79,84,88,82,70,58,42,30,18,14];
   const s=[0,0,0,0,0,0,2,8,18,28,36,42,44,43,40,35,28,18,8,2,0,0,0,0];
-  S.charts.energy=new Chart(ctx,{type:'line',data:{labels:hrs,datasets:[{label:'Consumo kWh',data:c,borderColor:'#34D399',backgroundColor:'rgba(59,130,246,.15)',fill:true,tension:.4,pointRadius:0},{label:'Solar kWh',data:s,borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.1)',fill:true,tension:.4,pointRadius:0}]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}},scales:{x:{ticks:{color:'#475569',maxTicksLimit:8}},y:{ticks:{color:'#475569'}}}}});
+  S.charts.energy=new Chart(ctx,{type:'line',data:{labels:hrs,datasets:[{label:'Consumo kWh',data:c,borderColor:'#34D399',backgroundColor:'rgba(59,130,246,.15)',fill:true,tension:.4,pointRadius:0},{label:'Solar kWh',data:s,borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.1)',fill:true,tension:.4,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}},scales:{x:{ticks:{color:'#475569',maxTicksLimit:8}},y:{ticks:{color:'#475569'}}}}});
 }
 function initSolarChart(){
   if(S.charts.solar)return;
@@ -2079,7 +2482,8 @@ function lsSave(){
       scenarios: scenarios.map(z=>z.active),
       lastPage: S.currentPage||'dashboard',
       fpFloor: typeof fpCurrentFloor!=='undefined'?fpCurrentFloor:0,
-      fpOverlay: typeof fpOverlay!=='undefined'?fpOverlay:'default'
+      fpOverlay: typeof fpOverlay!=='undefined'?fpOverlay:'default',
+      dash: S.dashLayout
     }));
   } catch(e){}
 }
@@ -2092,8 +2496,9 @@ function lsLoad(){
     if(d.scenarios) d.scenarios.forEach((a,i)=>{if(scenarios[i])scenarios[i].active=a;});
     if(d.fpFloor&&typeof fpCurrentFloor!=='undefined') fpCurrentFloor=d.fpFloor;
     if(d.fpOverlay&&typeof fpOverlay!=='undefined') fpOverlay=d.fpOverlay;
+    S.dashLayout=dashSanitize(d.dash);
     return d.lastPage||'dashboard';
-  } catch(e){ return 'dashboard'; }
+  } catch(e){ S.dashLayout=dashDefault(); return 'dashboard'; }
 }
 
 // Hooks de persistência automática
@@ -2107,6 +2512,7 @@ window.setLightLevel=function(i,v){_origSetLightLevel&&_origSetLightLevel(i,v);l
 // ============================================================
 function initApp(){
   const lastPage = lsLoad();
+  dashDecorate();dashApplyLayout();
   renderSystemsGrid();renderAlertsList();renderFloorMap();
   renderLighting();renderHVAC();renderElevators();
   renderElectrical();renderFire();renderSecurity();
